@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import mapboxgl from 'mapbox-gl';
+	import { PUBLIC_MAPBOX_TOKEN } from '$env/static/public';
 	import '../../node_modules/mapbox-gl/dist/mapbox-gl.css';
 	import {
 		filterExpression,
@@ -16,8 +17,8 @@
 
 	let map: mapboxgl.Map;
 
-	mapboxgl.accessToken =
-		'pk.eyJ1IjoiNjAwbXQiLCJhIjoiY2tqZnNvdXB0OHVvczMxcWowZ29iNnowYiJ9.gPVHgS1CdbzW0Hig733jxw';
+	// Read from .env (not committed), see .env.example
+	mapboxgl.accessToken = PUBLIC_MAPBOX_TOKEN;
 
 	// Space on screen covered by the interface, so permits are not framed underneath it
 	// Desktop start view: the filters panel is closed-up at the bottom left, so keep a wide margin there
