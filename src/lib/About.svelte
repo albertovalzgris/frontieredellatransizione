@@ -255,14 +255,15 @@
 	}
 
 	@media (max-width: 480px) {
-		/* Bottom sheet covering the lower half of the screen */
+		/* Full-screen sheet; swipe down to close */
 		#about-wrapper {
 			top: auto;
 			bottom: 0;
 			left: 0;
 			margin: 12px;
 			width: calc(100% - 24px);
-			height: 50vh;
+			/* 100% rather than 100vh, which on phones includes the hidden browser toolbar */
+			height: calc(100% - 24px);
 			padding: 19px 12px;
 		}
 
