@@ -10,7 +10,7 @@
 		copy =
 			"Questa carta interattiva permette di visualizzare i permessi di ricerca mineraria per materie prime critiche attualmente autorizzati o in fase di autorizzazione in Italia. Si propone come uno strumento informativo per indagare la dimensione estrattiva della transizione a forme di energia pulita e di proiettarne l'impatto reale sui territori.";
 	} else {
-		copy = 'Database sui permessi di ricerca<br>per materie prime critiche';
+		copy = 'Database sui permessi di ricerca per materie prime critiche';
 	}
 </script>
 
@@ -18,7 +18,7 @@
 
 <header>
 	<h1>
-		Frontiere della{#if innerWidth < 480}<br />{:else}{' '}{/if}Transizione Energetica
+		Frontiere della Transizione Energetica
 	</h1>
 	<p>
 		{@html copy}
@@ -79,22 +79,26 @@
 	}
 
 	@media (max-width: 480px) {
+		/* Title and description side by side (half each), buttons at the bottom */
 		header {
-			display: flex;
-			flex-direction: column;
-			justify-content: center;
-			align-items: center;
-			width: calc(100% - 48px);
-			height: calc(100% - 48px);
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			grid-template-rows: auto 1fr auto;
+			column-gap: 12px;
+			width: calc(100% - 38px);
+			height: calc(100% - 38px);
 		}
-		header > * {
-			width: 100%;
-			text-align: center;
+
+		/* Same size for both; only the title is in capitals */
+		h1,
+		p {
+			font-size: 11px;
+			line-height: 14px;
 		}
+
 		.button-wrapper {
-			display: flex;
+			grid-column: 1 / -1;
+			grid-row: 3;
 			justify-content: center;
-			margin-top: auto;
 		}
 
 		.mobile-only {

@@ -28,7 +28,9 @@ export function bottomSheet(node: HTMLElement, options: BottomSheetOptions) {
 	}
 
 	function handleTouchStart(event: TouchEvent) {
-		if (!mobile.matches || scrollElement().scrollTop > 0) {
+		// Elements marked data-sheet-ignore (e.g. the filter wheels) keep their own swipe
+		const ownsSwipe = (event.target as Element).closest?.('[data-sheet-ignore]');
+		if (!mobile.matches || ownsSwipe || scrollElement().scrollTop > 0) {
 			startY = null;
 			return;
 		}

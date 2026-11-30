@@ -2,6 +2,7 @@
 	import type { Writable } from 'svelte/store';
 	import { slide } from 'svelte/transition';
 	import Checkbox from './Checkbox.svelte';
+	import WheelPicker from './WheelPicker.svelte';
 	import { statusFilters, mineralFilters, companyFilters } from './stores.ts';
 	import { parseMinerals } from './utils.ts';
 
@@ -19,9 +20,7 @@
 	const uniqueMinerals = unique(
 		features.flatMap((f) => parseMinerals(f.properties['Minerali']))
 	).sort(alphabetical);
-	const uniqueCompanies = unique(features.map((f) => f.properties['Titolare'])).sort(
-		alphabetical
-	);
+	const uniqueCompanies = unique(features.map((f) => f.properties['Titolare'])).sort(alphabetical);
 
 	// Everything is visible at the start
 	statusFilters.set(uniqueStatuses);
@@ -35,8 +34,20 @@
 		store: Writable<string[]>;
 		columns: number;
 	}[] = [
-		{ id: 'minerals', title: 'Materiali', options: uniqueMinerals, store: mineralFilters, columns: 3 },
-		{ id: 'companies', title: 'Titolare', options: uniqueCompanies, store: companyFilters, columns: 2 }
+		{
+			id: 'minerals',
+			title: 'Materiali',
+			options: uniqueMinerals,
+			store: mineralFilters,
+			columns: 3
+		},
+		{
+			id: 'companies',
+			title: 'Titolare',
+			options: uniqueCompanies,
+			store: companyFilters,
+			columns: 2
+		}
 	];
 
 	// Only one section is open at a time, so the panel stays short
@@ -55,7 +66,21 @@
 	function summary(selected: string[], options: string[]): string {
 		if (selected.length === options.length) return 'Tutti';
 		if (selected.length === 0) return 'Nessuno';
+		if (selected.length === 1) return selected[0];
 		return `${selected.length} di ${options.length}`;
+	}
+
+	// Mobile: a wheel picks one option, or "Tutti" for all of them
+	const ALL = 'Tutti';
+	let innerWidth = 0;
+	$: isMobile = innerWidth > 0 && innerWidth <= 480;
+
+	function wheelValue(selected: string[]): string {
+		return selected.length === 1 ? selected[0] : ALL;
+	}
+
+	function pick(store: Writable<string[]>, options: string[], choice: string) {
+		store.set(choice === ALL ? options : [choice]);
 	}
 
 	// Svelte cannot subscribe to a store held in an array, so read the values here
@@ -64,6 +89,8 @@
 		companies: $companyFilters
 	} as Record<string, string[]>;
 </script>
+
+<svelte:window bind:innerWidth />
 
 <div id="filters">
 	<div class="filter-section" id="filter-status">
@@ -96,27 +123,36 @@
 
 			{#if isOpen}
 				<div class="section-body" id="options-{section.id}" transition:slide={{ duration: 150 }}>
-					<div class="bulk-actions">
-						<button
-							class="text-button"
-							disabled={selected.length === section.options.length}
-							on:click={() => section.store.set(section.options)}>Seleziona tutti</button
-						>
-						<button
-							class="text-button"
-							disabled={selected.length === 0}
-							on:click={() => section.store.set([])}>Deseleziona tutti</button
-						>
-					</div>
-					<div class="checkbox-container" style="--columns: {section.columns}">
-						{#each section.options as option}
-							<Checkbox
-								label={option}
-								checked={selected.includes(option)}
-								on:toggle={() => toggle(section.store, option)}
-							/>
-						{/each}
-					</div>
+					{#if isMobile}
+						<WheelPicker
+							label={section.title}
+							options={[ALL, ...section.options]}
+							value={wheelValue(selected)}
+							on:change={(event) => pick(section.store, section.options, event.detail)}
+						/>
+					{:else}
+						<div class="bulk-actions">
+							<button
+								class="text-button"
+								disabled={selected.length === section.options.length}
+								on:click={() => section.store.set(section.options)}>Seleziona tutti</button
+							>
+							<button
+								class="text-button"
+								disabled={selected.length === 0}
+								on:click={() => section.store.set([])}>Deseleziona tutti</button
+							>
+						</div>
+						<div class="checkbox-container" style="--columns: {section.columns}">
+							{#each section.options as option}
+								<Checkbox
+									label={option}
+									checked={selected.includes(option)}
+									on:toggle={() => toggle(section.store, option)}
+								/>
+							{/each}
+						</div>
+					{/if}
 				</div>
 			{/if}
 		</div>
@@ -160,6 +196,11 @@
 	.section-summary {
 		font-weight: 500;
 		opacity: 0.7;
+		/* A single chosen company name can be long */
+		max-width: 60%;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
 	.chevron {

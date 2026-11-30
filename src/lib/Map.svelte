@@ -158,12 +158,15 @@
 			//TODO: I am taking the first feature because i can only display one tooltip at a time
 			//      check what the ordering logic is and change this accordingly
 			map.on('click', (e) => {
-				const features = map.queryRenderedFeatures(e.point);
-				if (!features.length || features[0].source != 'frontiere') featureData.set(null);
+				const features = map.queryRenderedFeatures(e.point, { layers: ['frontiere-fill'] });
+				if (!features.length) {
+					featureData.set(null);
+					return;
+				}
 				const selectedFeature = mapData.features.find(
 					(feature: MapboxGeoJSONFeature) => feature.id === features[0].id
 				);
-				featureData.set(selectedFeature);
+				featureData.set(selectedFeature ?? null);
 			});
 
 			aboutVisible.subscribe((value) => {

@@ -11,13 +11,27 @@
 
 	let tooltipVisible = false;
 
+	const isMobile = () =>
+		typeof window !== 'undefined' && window.matchMedia('(max-width: 480px)').matches;
+
 	tooltipData.subscribe((value) => {
 		if (value !== null) {
 			tooltipVisible = true;
+			// On mobile the permit panel shares the bottom of the screen with About and Filtri
+			if (isMobile()) {
+				aboutVisible.set(false);
+				filtersVisible.set(false);
+			}
 		}
 	});
 
 	aboutVisible.subscribe((value) => {
+		if (value === true) {
+			tooltipVisible = false;
+		}
+	});
+
+	filtersVisible.subscribe((value) => {
 		if (value === true) {
 			tooltipVisible = false;
 		}
@@ -50,6 +64,22 @@
 	{/if}
 </div>
 
+<!-- Mobile only: the permit panel as a bottom sheet (on desktop it sits in the grid above) -->
+{#if $tooltipData && tooltipVisible}
+	<div class="permit-sheet" use:bottomSheet={{ onClose: () => (tooltipVisible = false) }}>
+		<Tooltip
+			name={$tooltipData.name}
+			status={$tooltipData.status}
+			svg={$tooltipData.svg}
+			start={$tooltipData.start}
+			end={$tooltipData.end}
+			company={$tooltipData.company}
+			minerals={$tooltipData.minerals}
+			documents={$tooltipData.documents}
+		/>
+	</div>
+{/if}
+
 <style>
 	#interface {
 		position: absolute;
@@ -62,8 +92,9 @@
 		pointer-events: none;
 	}
 
-	/* Only used by the mobile bottom sheet */
-	.sheet-header {
+	/* Only used by the mobile bottom sheets */
+	.sheet-header,
+	.permit-sheet {
 		display: none;
 	}
 
@@ -120,6 +151,40 @@
 
 		.sheet-header button > span {
 			font-size: 16px;
+		}
+
+		/* Permit details: bottom sheet covering the lower half of the screen */
+		.permit-sheet {
+			display: block;
+			position: absolute;
+			left: 0;
+			bottom: 0;
+			box-sizing: border-box;
+			width: calc(100% - 24px);
+			height: 50vh;
+			margin: 12px;
+			padding: 24px 12px 12px;
+			overflow-y: auto;
+			background-color: var(--background-85);
+			border-radius: 19px;
+			pointer-events: all;
+			/* The sheet already provides the background and spacing */
+			--tooltip-background: none;
+			--tooltip-padding: 0 12px;
+			--tooltip-min-width: 0;
+		}
+
+		/* Grab handle hinting that the sheet can be swiped down */
+		.permit-sheet::before {
+			content: '';
+			position: absolute;
+			top: 8px;
+			left: 50%;
+			width: 32px;
+			height: 3px;
+			border-radius: 2px;
+			background-color: var(--primary-60);
+			transform: translateX(-50%);
 		}
 	}
 </style>

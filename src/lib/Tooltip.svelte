@@ -76,12 +76,13 @@
 </div>
 
 <style>
+	/* The --tooltip-* variables let a container (e.g. the mobile bottom sheet) restyle the panel */
 	.tooltip {
-		background-color: hsla(18, 12%, 39%, 0.6);
+		background-color: var(--tooltip-background, hsla(18, 12%, 39%, 0.6));
 		border-radius: 16px;
-		padding: 19px;
+		padding: var(--tooltip-padding, 19px);
 		grid-column: 3;
-		min-width: 280px;
+		min-width: var(--tooltip-min-width, 280px);
 		box-sizing: border-box;
 		pointer-events: all;
 		height: fit-content;
