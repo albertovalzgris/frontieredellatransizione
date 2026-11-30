@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { aboutVisible } from './stores';
+	import { aboutVisible, filtersVisible, openAbout, openFilters } from './stores';
 
 	let innerWidth: number = 0,
 		innerHeight: number = 0;
@@ -18,18 +18,17 @@
 
 <header>
 	<h1>
-		Frontiere della{#if innerWidth < 480}<br />{/if}Transizione Energetica
+		Frontiere della{#if innerWidth < 480}<br />{:else}{' '}{/if}Transizione Energetica
 	</h1>
 	<p>
 		{@html copy}
 	</p>
 	<div class="button-wrapper">
+		{#if !$filtersVisible}
+			<button class="mobile-only" on:click={openFilters}>Filtri</button>
+		{/if}
 		{#if !$aboutVisible}
-			<button
-				on:click={() => {
-					aboutVisible.set(!$aboutVisible);
-				}}>About</button
-			>
+			<button on:click={openAbout}>About</button>
 		{/if}
 	</div>
 </header>
@@ -39,30 +38,38 @@
 		position: absolute;
 		top: 0;
 		display: grid;
-		grid-template-columns: 1fr 3fr 1fr;
+		/* Title 30%, description 60%, About button 10% of the width */
+		width: calc(100% - 38px);
+		grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) minmax(0, 1fr);
 		padding: 0;
-		margin: 24px;
-		column-gap: 24px;
+		margin: 19px;
+		column-gap: 19px;
 		pointer-events: none;
 	}
 
 	h1 {
-		font-size: 18px;
+		font-size: 14px;
 		margin: 0;
+		/* A monospace space is as wide as a letter; tighten it to look like a normal space */
+		word-spacing: -0.3em;
 	}
 
 	p {
 		font-family: 'IBM Plex Sans', sans-serif;
-		font-size: 14px;
+		font-size: 11px;
 		margin: 0;
 		text-transform: none;
 		font-weight: 500;
-		width: 60%;
 	}
 
 	.button-wrapper {
 		display: flex;
 		justify-content: flex-end;
+		gap: 10px;
+	}
+
+	.mobile-only {
+		display: none;
 	}
 
 	button {
@@ -88,6 +95,10 @@
 			display: flex;
 			justify-content: center;
 			margin-top: auto;
+		}
+
+		.mobile-only {
+			display: block;
 		}
 	}
 </style>

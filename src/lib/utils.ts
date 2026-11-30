@@ -17,7 +17,7 @@ export function formatDate(date: string | undefined) {
   return date;
 }
 
-function calculateBoundingBox(geometry : Polygon | MultiPolygon): [number, number, number, number] {
+export function calculateBoundingBox(geometry : Polygon | MultiPolygon): [number, number, number, number] {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -96,4 +96,24 @@ export function sortByAspectRatio(featureCollection : FeatureCollection<Polygon 
   }
 
   return [widePolygons, tallPolygons]
+}
+// Spelling variants in the dataset that refer to the same mineral
+const MINERAL_ALIASES: Record<string, string> = {
+  Nickel: "Nichel",
+};
+
+// Splits the "Minerali" field into clean, de-duplicated mineral names
+export function parseMinerals(value: unknown): string[] {
+  if (typeof value !== "string") return [];
+  const minerals = value
+    .split(",")
+    .map((mineral) => mineral.trim())
+    .filter((mineral) => mineral.length > 0)
+    .map((mineral) => MINERAL_ALIASES[mineral] ?? mineral);
+  return [...new Set(minerals)];
+}
+
+// Encodes the minerals as "|A|B|" so the map filter can match whole names only
+export function encodeMinerals(value: unknown): string {
+  return `|${parseMinerals(value).join("|")}|`;
 }

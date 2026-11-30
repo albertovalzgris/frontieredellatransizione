@@ -1,13 +1,15 @@
 <script lang="ts">
 	import { aboutVisible } from './stores';
+	import { bottomSheet } from './bottomSheet';
 </script>
 
-<div id="about-wrapper">
+<div id="about-wrapper" use:bottomSheet={{ onClose: () => aboutVisible.set(false), scroller: '#about' }}>
 	<div id="about">
-		<div class="button-wrapper">
-			<button aria-label="close" on:click={() => aboutVisible.set(false)}>
-				<span class="material-symbols-sharp"> close </span></button
-			>
+		<div class="about-header">
+			<h2 class="about-title">About</h2>
+			<button aria-label="Chiudi" on:click={() => aboutVisible.set(false)}>
+				<span class="material-symbols-sharp" aria-hidden="true">close</span>
+			</button>
 		</div>
 		<section class="body">
 			<p>
@@ -135,17 +137,21 @@
 <style>
 	#about-wrapper {
 		position: absolute;
+		top: 0;
+		right: 0;
+		box-sizing: border-box;
+		width: calc(50vw - 19px);
+		height: calc(100% - 38px);
 		background-color: var(--background-85);
-		border-radius: 24px;
-		margin: 24px;
-		padding: 24px 12%;
-		height: calc(100% - 96px);
+		border-radius: 19px;
+		margin: 19px;
+		padding: 19px 24px;
 	}
 
 	#about {
 		overflow-y: scroll;
 		overflow-x: hidden;
-		margin: 0 24px;
+		margin: 0;
 		position: relative;
 		height: 100%;
 		scrollbar-width: none;
@@ -156,41 +162,53 @@
 		display: none;
 	}
 
-	.button-wrapper {
+	.about-header {
 		display: flex;
-		justify-content: center;
-		margin-bottom: 24px;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 19px;
+	}
+
+	.about-title {
+		margin: 0;
+		font-size: 14px;
+		color: var(--primary);
 	}
 
 	button {
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		padding: 2px;
+		border-radius: 50%;
 		background-color: transparent;
 		border: 1px solid var(--primary);
 		color: var(--primary);
-		margin: 6px;
+	}
+
+	button > span {
+		font-size: 16px;
 	}
 
 	.body > p {
-		font-family: 'IBM Plex mono', monospace;
-		font-size: 17px;
-		line-height: 22px;
-		margin-bottom: 96px;
+		font-family: 'IBM Plex Sans', sans-serif;
+		font-size: 13px;
+		line-height: 19px;
+		margin-bottom: 48px;
 		font-weight: 500;
 	}
 
 	.bibliography,
 	.credits {
-		margin-bottom: 96px;
+		margin-bottom: 48px;
 	}
 
 	.bibliography > *,
 	.credits > h2,
 	.credits > div > * {
 		font-family: 'IBM Plex Sans', sans-serif;
-		font-size: 14px;
-		line-height: 18px;
+		font-size: 10px;
+		line-height: 13px;
 		font-weight: 500;
 	}
 
@@ -220,24 +238,50 @@
 	}
 
 	a {
+		/* app.css sets IBM Plex Mono on every link, so take the paragraph's font instead */
+		font-family: inherit;
 		text-transform: none;
 		font-weight: 500;
 		color: var(--primary);
 	}
 
 	section > h2 {
-		font-size: 14px;
+		font-size: 10px;
 	}
 
 	hr {
-		border: 2px solid var(--primary);
+		border: 0;
+		border-top: 1px solid var(--primary);
 	}
 
 	@media (max-width: 480px) {
+		/* Bottom sheet covering the lower half of the screen */
 		#about-wrapper {
+			top: auto;
+			bottom: 0;
+			left: 0;
 			margin: 12px;
-			width: calc(100% - 48px);
-			padding: 24px 12px;
+			width: calc(100% - 24px);
+			height: 50vh;
+			padding: 19px 12px;
+		}
+
+		/* Grab handle hinting that the sheet can be swiped down */
+		#about-wrapper::before {
+			content: '';
+			position: absolute;
+			top: 8px;
+			left: 50%;
+			width: 32px;
+			height: 3px;
+			border-radius: 2px;
+			background-color: var(--primary-60);
+			transform: translateX(-50%);
+		}
+
+		/* Closed by tapping outside or swiping down instead */
+		.about-header {
+			display: none;
 		}
 
 		#about {

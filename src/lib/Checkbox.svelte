@@ -1,37 +1,15 @@
 <script lang="ts">
-	import { afterUpdate } from 'svelte';
-	import { statusFilters } from './stores.ts';
-	import { mineralFilters } from './stores.ts';
-	import { companyFilters } from './stores.ts';
+	import { createEventDispatcher } from 'svelte';
 
-	export let id: string, checked: boolean, label: string, value: string, name: string;
+	export let label: string;
+	export let checked: boolean;
 
-	afterUpdate(() => {
-		if (name === 'status') {
-			if (checked && !$statusFilters.includes(value)) {
-				statusFilters.update((filters) => [...filters, value]);
-			} else if (!checked && $statusFilters.includes(value)) {
-				statusFilters.update((filters) => filters.filter((filter) => filter !== value));
-			}
-		} else if (name === 'mineral') {
-			if (checked && !$mineralFilters.includes(value)) {
-				mineralFilters.update((filters) => [...filters, value]);
-			} else if (!checked && $mineralFilters.includes(value)) {
-				mineralFilters.update((filters) => filters.filter((filter) => filter !== value));
-			}
-		} else if (name === 'company') {
-			if (checked && !$companyFilters.includes(value)) {
-				companyFilters.update((filters) => [...filters, value]);
-			} else if (!checked && $companyFilters.includes(value)) {
-				companyFilters.update((filters) => filters.filter((filter) => filter !== value));
-			}
-		}
-	});
+	const dispatch = createEventDispatcher<{ toggle: void }>();
 </script>
 
-<label for={value}>
-	<input type="checkbox" {name} {id} bind:checked />
-	<span class="custom-checkbox {checked ? 'checked' : ''}" />
+<label class:unchecked={!checked}>
+	<input type="checkbox" {checked} on:change={() => dispatch('toggle')} />
+	<span class="custom-checkbox" class:checked />
 	{label}
 </label>
 
@@ -39,10 +17,19 @@
 	label {
 		position: relative;
 		cursor: pointer;
-		padding-left: 25px; /* Space for custom checkbox */
-		line-height: 20px; /* Match the height of the custom checkbox */
-		font-size: 12px;
+		padding-left: 20px; /* Space for custom checkbox */
+		line-height: 12px;
+		font-size: 10px;
 		text-transform: uppercase;
+		transition: opacity 0.15s;
+	}
+
+	label.unchecked {
+		opacity: 0.6;
+	}
+
+	label:hover {
+		opacity: 1;
 	}
 
 	input[type='checkbox'] {
@@ -55,10 +42,10 @@
 
 	.custom-checkbox {
 		position: absolute;
-		top: 15%;
+		top: 1px;
 		left: 0;
-		height: 10px;
-		width: 10px;
+		height: 8px;
+		width: 8px;
 		border-radius: 2px;
 		border: 2px solid currentColor;
 	}
@@ -66,4 +53,11 @@
 	.custom-checkbox.checked {
 		background-color: currentColor;
 	}
+
+	/* Show keyboard focus on the visible box */
+	input:focus-visible + .custom-checkbox {
+		outline: 2px solid var(--primary-60);
+		outline-offset: 2px;
+	}
+
 </style>

@@ -78,9 +78,11 @@
 <style>
 	.tooltip {
 		background-color: hsla(18, 12%, 39%, 0.6);
-		border-radius: 20px;
-		padding: 24px;
+		border-radius: 16px;
+		padding: 19px;
 		grid-column: 3;
+		min-width: 280px;
+		box-sizing: border-box;
 		pointer-events: all;
 		height: fit-content;
 		margin-top: auto;
@@ -95,7 +97,7 @@
 	}
 
 	.tooltip-section > h2 {
-		font-size: 12px;
+		font-size: 10px;
 		font-weight: 700;
 		position: relative;
 	}
@@ -109,13 +111,13 @@
 
 	.tooltip-section > p,
 	.tooltip-section > div > p {
-		font-size: 12px;
+		font-size: 10px;
 		font-weight: 500;
-		margin-top: 6px;
+		margin-top: 5px;
 	}
 
 	.tooltip-section:last-child {
-		margin-top: 24px;
+		margin-top: 19px;
 	}
 
 	#date {
@@ -132,23 +134,23 @@
 	}
 
 	#date-end {
-		margin-left: 12px;
+		margin-left: 10px;
 	}
 
 	a {
 		text-transform: uppercase;
 		font-weight: 500;
-		font-size: 12px;
+		font-size: 10px;
 		color: var(--feature-color);
 	}
 
 	.svg-wrapper {
-		margin: 24px;
+		margin: 19px;
 		width: 100%;
 	}
 
 	svg {
-		max-height: 125px;
+		max-height: 100px;
 		display: block;
 		margin: auto;
 		fill: var(--feature-color);

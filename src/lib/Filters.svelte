@@ -1,96 +1,215 @@
 <script lang="ts">
+	import type { Writable } from 'svelte/store';
+	import { slide } from 'svelte/transition';
 	import Checkbox from './Checkbox.svelte';
+	import { statusFilters, mineralFilters, companyFilters } from './stores.ts';
+	import { parseMinerals } from './utils.ts';
 
 	export let data: any;
 
-	const uniqueStatuses: string[] = [
-		...new Set(data.features.map((item: any) => item.properties['Stato']))
-	].filter((status): status is string => typeof status === 'string');
+	const features: any[] = data.features;
+	const alphabetical = (a: string, b: string) => a.localeCompare(b, 'it');
 
-	const uniqueMinerals: string[] = [
-		...new Set(
-			data.features.flatMap((item: any) =>
-				item.properties['Minerali'].split(',').map((mineral: string) => mineral.trim())
-			)
-		)
-	]
-		.filter((mineral): mineral is string => typeof mineral === 'string')
-		.sort((a, b) => a.length - b.length);
+	function unique(values: unknown[]): string[] {
+		return [...new Set(values)].filter((v): v is string => typeof v === 'string');
+	}
 
-	const uniqueCompanies: string[] = [
-		...new Set(data.features.map((item: any) => item.properties['Titolare']))
-	].filter((company): company is string => typeof company === 'string');
+	// Statuses keep their order from the data, since their colors depend on it
+	const uniqueStatuses = unique(features.map((f) => f.properties['Stato']));
+	const uniqueMinerals = unique(
+		features.flatMap((f) => parseMinerals(f.properties['Minerali']))
+	).sort(alphabetical);
+	const uniqueCompanies = unique(features.map((f) => f.properties['Titolare'])).sort(
+		alphabetical
+	);
+
+	// Everything is visible at the start
+	statusFilters.set(uniqueStatuses);
+	mineralFilters.set(uniqueMinerals);
+	companyFilters.set(uniqueCompanies);
+
+	const sections: {
+		id: string;
+		title: string;
+		options: string[];
+		store: Writable<string[]>;
+		columns: number;
+	}[] = [
+		{ id: 'minerals', title: 'Materiali', options: uniqueMinerals, store: mineralFilters, columns: 3 },
+		{ id: 'companies', title: 'Titolare', options: uniqueCompanies, store: companyFilters, columns: 2 }
+	];
+
+	// Only one section is open at a time, so the panel stays short
+	let openSection: string | null = null;
+
+	function toggleSection(id: string) {
+		openSection = openSection === id ? null : id;
+	}
+
+	function toggle(store: Writable<string[]>, value: string) {
+		store.update((selected) =>
+			selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value]
+		);
+	}
+
+	function summary(selected: string[], options: string[]): string {
+		if (selected.length === options.length) return 'Tutti';
+		if (selected.length === 0) return 'Nessuno';
+		return `${selected.length} di ${options.length}`;
+	}
+
+	// Svelte cannot subscribe to a store held in an array, so read the values here
+	$: selectedBySection = {
+		minerals: $mineralFilters,
+		companies: $companyFilters
+	} as Record<string, string[]>;
 </script>
 
 <div id="filters">
 	<div class="filter-section" id="filter-status">
 		{#each uniqueStatuses as status}
-			<Checkbox id={status} name="status" label={status} value={status} checked={true} />
+			<Checkbox
+				label={status}
+				checked={$statusFilters.includes(status)}
+				on:toggle={() => toggle(statusFilters, status)}
+			/>
 		{/each}
 	</div>
 
-	<div class="filter-section" id="filter-material">
-		<header>
-			<h2>Materiali</h2>
+	{#each sections as section (section.id)}
+		{@const selected = selectedBySection[section.id]}
+		{@const isOpen = openSection === section.id}
+		<div class="filter-section">
+			<button
+				class="section-toggle"
+				aria-expanded={isOpen}
+				aria-controls="options-{section.id}"
+				on:click={() => toggleSection(section.id)}
+			>
+				<span class="section-title">{section.title}</span>
+				<span class="section-summary">{summary(selected, section.options)}</span>
+				<span class="material-symbols-sharp chevron" class:open={isOpen} aria-hidden="true">
+					expand_more
+				</span>
+			</button>
 			<hr />
-		</header>
-		<div class="checkbox-container">
-			{#each uniqueMinerals as mineral}
-				<Checkbox id={mineral} name="mineral" label={mineral} value={mineral} checked={true} />
-			{/each}
-		</div>
-	</div>
 
-	<div class="filter-section" id="filter-company">
-		<header>
-			<h2>Titolare</h2>
-			<hr />
-		</header>
-		<div class="checkbox-container">
-			{#each uniqueCompanies as company}
-				<Checkbox id={company} name="company" label={company} value={company} checked={true} />
-			{/each}
+			{#if isOpen}
+				<div class="section-body" id="options-{section.id}" transition:slide={{ duration: 150 }}>
+					<div class="bulk-actions">
+						<button
+							class="text-button"
+							disabled={selected.length === section.options.length}
+							on:click={() => section.store.set(section.options)}>Seleziona tutti</button
+						>
+						<button
+							class="text-button"
+							disabled={selected.length === 0}
+							on:click={() => section.store.set([])}>Deseleziona tutti</button
+						>
+					</div>
+					<div class="checkbox-container" style="--columns: {section.columns}">
+						{#each section.options as option}
+							<Checkbox
+								label={option}
+								checked={selected.includes(option)}
+								on:toggle={() => toggle(section.store, option)}
+							/>
+						{/each}
+					</div>
+				</div>
+			{/if}
 		</div>
-	</div>
+	{/each}
 </div>
 
 <style>
 	#filters {
 		margin-top: auto;
-		max-width: auto;
-		font-size: 12px;
+		font-size: 10px;
 		font-weight: 700;
 		font-family: Helvetica, Arial, sans-serif;
 		pointer-events: all;
 	}
 
-	h2 {
-		font-size: 12px;
-		margin: 0;
-		margin-left: 12px;
-		margin-top: 24px;
-	}
-
 	hr {
 		border: 0;
 		border-top: 2px solid #e5fc59;
+		margin: 0;
+	}
+
+	.section-toggle {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		width: 100%;
+		margin-top: 14px;
+		padding: 4px 0 4px 10px;
+		border-radius: 0;
+		background: none;
+		color: inherit;
+		text-align: left;
+		font-size: 10px;
+		font-weight: 700;
+	}
+
+	.section-title {
+		flex: 1;
+	}
+
+	.section-summary {
+		font-weight: 500;
+		opacity: 0.7;
+	}
+
+	.chevron {
+		font-size: 16px;
+		transition: transform 0.15s;
+	}
+
+	.chevron.open {
+		transform: rotate(180deg);
+	}
+
+	.section-body {
+		padding: 8px 0 0 10px;
+	}
+
+	.bulk-actions {
+		display: flex;
+		gap: 12px;
+		margin-bottom: 8px;
+	}
+
+	.text-button {
+		padding: 0;
+		border-radius: 0;
+		background: none;
+		color: inherit;
+		font-size: 9px;
+		font-weight: 500;
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+
+	.text-button:disabled {
+		opacity: 0.4;
+		cursor: default;
+		text-decoration: none;
 	}
 
 	.checkbox-container {
 		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		column-gap: 12px;
-		margin-left: 12px;
-	}
-
-	#filter-company > .checkbox-container {
-		grid-template-columns: repeat(2, 1fr);
+		grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+		column-gap: 10px;
+		row-gap: 6px;
 	}
 
 	#filter-status {
 		display: flex;
 		flex-direction: column;
-		margin-left: 12px;
+		row-gap: 4px;
+		margin-left: 10px;
 	}
 
 	#filter-status > :global(:nth-child(1)) {

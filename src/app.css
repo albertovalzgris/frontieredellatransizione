@@ -27,11 +27,12 @@ h1, h2, h3, p, a, button, label {
 
 button {
     height: fit-content;
-    padding: 12px 24px;
-    border-radius: 24px;
+    padding: 8px 16px;
+    border-radius: 19px;
     border: none;
     pointer-events: all;
     cursor: pointer;
+    font-size: 10px;
     font-weight: 500;
 }
 
@@ -42,7 +43,7 @@ button {
 }
 
 .mapboxgl-ctrl-bottom-left .mapboxgl-ctrl {
-    margin-left: 36px !important;
+    margin-left: 29px !important;
 }
 
 @media (max-width: 480px) {
@@ -51,6 +52,13 @@ button {
     }
 }
 
-button:focus {
-    outline: 4px solid var(--primary-60);
+/* Focus ring only for keyboard users, not after a mouse click */
+button:focus-visible {
+    outline: 2px solid var(--primary-60);
+    outline-offset: 2px;
+}
+/* Selected text: yellow highlight with the map's brown */
+::selection {
+    background-color: var(--primary);
+    color: hsla(18, 12%, 29%, 1);
 }

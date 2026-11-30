@@ -147,18 +147,37 @@
 	h1,
 	h2 {
 		margin: 0;
-		font-size: 20px;
-		line-height: 26px;
+		font-size: 16px;
+		line-height: 21px;
 		font-family: 'IBM Plex Mono', monospace;
+		/* A monospace space is as wide as a letter; tighten it to look like a normal space */
+		word-spacing: -0.3em;
 	}
 
 	h2 {
 		font-weight: 500;
-		margin-bottom: 48px;
+		margin-bottom: 38px;
 	}
 
 	button {
 		color: var(--background-85);
 		background-color: var(--primary);
 	}
+
+	@media (max-width: 480px) {
+		.copy-container {
+			padding: 0 24px;
+		}
+
+		h1,
+		h2 {
+			font-size: 12px;
+			line-height: 16px;
+		}
+
+		h2 {
+			margin-bottom: 24px;
+		}
+	}
+
 </style>
