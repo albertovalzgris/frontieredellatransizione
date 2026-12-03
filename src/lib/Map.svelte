@@ -10,7 +10,7 @@
 		activeFilters,
 		matchesFilters
 	} from './stores.ts';
-	import { encodeMinerals, calculateBoundingBox } from './utils.ts';
+	import { encodeMinerals, calculateBoundingBox, parseMinerals } from './utils.ts';
 	import type { MapboxGeoJSONFeature } from 'mapbox-gl';
 
 	export let mapData: any;
@@ -46,6 +46,39 @@
 			bounds.extend([minX, minY]).extend([maxX, maxY]);
 		});
 		return bounds;
+	}
+
+	// Permit colors by status, shared by every permit layer and the hover label
+	const STATUS_COLORS: Record<string, string> = {
+		'Permesso di ricerca': '#E5FC59',
+		'Istanza di permesso di ricerca': '#5DEFBF',
+		'Istanza archiviata': '#D9D9D9'
+	};
+	const DEFAULT_STATUS_COLOR = '#E5FC59';
+	const STATUS_COLOR = [
+		'match',
+		['get', 'Stato'],
+		...Object.entries(STATUS_COLORS).flat(),
+		DEFAULT_STATUS_COLOR
+	];
+	const IS_HOVERED = ['boolean', ['feature-state', 'hover'], false];
+
+	// Small label shown next to the cursor: name, status and minerals
+	function hoverLabelContent(properties: Record<string, any>) {
+		const root = document.createElement('div');
+		// Same color as the permit's shape on the map
+		root.style.color = STATUS_COLORS[properties['Stato']] ?? DEFAULT_STATUS_COLOR;
+		const name = document.createElement('div');
+		name.className = 'hover-label-name';
+		name.textContent = properties['Nome'] ?? '';
+		const status = document.createElement('div');
+		status.className = 'hover-label-status';
+		status.textContent = properties['Stato'] ?? '';
+		const minerals = document.createElement('div');
+		minerals.className = 'hover-label-minerals';
+		minerals.textContent = parseMinerals(properties['Minerali']).join(', ');
+		root.append(name, status, minerals);
+		return root;
 	}
 
 	function fitToFilters(filters: Parameters<typeof matchesFilters>[1]) {
@@ -90,7 +123,41 @@
 		map.on('load', () => {
 			map.addSource('frontiere', {
 				type: 'geojson',
-				data: mapData
+				data: mapData,
+				// Simplify outlines a bit more than the default, so small permits read as clean shapes
+				tolerance: 1
+			});
+
+			// Soft glow around the hovered permit, so it "lifts" off the map
+			map.addLayer({
+				id: 'frontiere-glow',
+				type: 'line',
+				source: 'frontiere',
+				paint: {
+					'line-color': STATUS_COLOR as any,
+					'line-width': 14,
+					'line-blur': 10,
+					'line-opacity': ['case', IS_HOVERED, 0.7, 0] as any
+				}
+			});
+
+			// Thick rounded outline when zoomed out: the shape reads bigger and simpler,
+			// and shrinks back to the real outline as you zoom in
+			map.addLayer({
+				id: 'frontiere-halo',
+				type: 'line',
+				source: 'frontiere',
+				layout: { 'line-join': 'round', 'line-cap': 'round' },
+				paint: {
+					'line-color': STATUS_COLOR as any,
+					'line-width': [
+						'interpolate', ['linear'], ['zoom'],
+						5, ['case', IS_HOVERED, 12, 9],
+						7, ['case', IS_HOVERED, 8, 6],
+						9, 0
+					] as any,
+					'line-opacity': 0.6
+				}
 			});
 
 			map.addLayer({
@@ -98,15 +165,8 @@
 				type: 'fill',
 				source: 'frontiere',
 				paint: {
-					'fill-color': [
-						'match',
-						['get', 'Stato'],
-						'Permesso di ricerca',				'#E5FC59',
-						'Istanza di permesso di ricerca',	'#5DEFBF',
-						'Istanza archiviata',				'#D9D9D9',
-															'#E5FC59' //Default
-					],
-					'fill-opacity': 0.5
+					'fill-color': STATUS_COLOR as any,
+					'fill-opacity': ['case', IS_HOVERED, 0.85, 0.5] as any
 				}
 			});
 
@@ -115,22 +175,21 @@
 				type: 'line',
 				source: 'frontiere',
 				paint: {
-					'line-color': [
-						'match',
-						['get', 'Stato'],
-						'Permesso di ricerca',				'#E5FC59',
-						'Istanza di permesso di ricerca',	'#5DEFBF',
-						'Istanza archiviata',				'#D9D9D9',
-															'#E5FC59' //Default
-					],
+					'line-color': STATUS_COLOR as any,
 					'line-opacity': 1,
-					'line-width': 2
+					// Slightly thicker when zoomed out, and thicker still on hover
+					'line-width': [
+						'interpolate', ['linear'], ['zoom'],
+						5, ['case', IS_HOVERED, 4, 2.5],
+						10, ['case', IS_HOVERED, 3.5, 2]
+					] as any
 				}
 			});
 
 			filterExpression.subscribe((expression) => {
-				map.setFilter('frontiere-fill', expression);
-				map.setFilter('frontiere-stroke', expression);
+				for (const layer of ['frontiere-glow', 'frontiere-halo', 'frontiere-fill', 'frontiere-stroke']) {
+					map.setFilter(layer, expression);
+				}
 			});
 
 			// Reframe the map on the permits that match the filters.
@@ -147,18 +206,48 @@
 				reframeTimer = setTimeout(() => fitToFilters(filters), 300);
 			});
 
-			map.on('mouseenter', 'frontiere-fill', function () {
-				map.getCanvas().style.cursor = 'pointer';
+			// Hover: highlight the permit under the mouse and show its label (mouse devices only)
+			// The halo is included so the larger zoomed-out shape is also hoverable and clickable
+			const INTERACTIVE_LAYERS = ['frontiere-fill', 'frontiere-halo'];
+			const hoverLabel = new mapboxgl.Popup({
+				className: 'hover-label',
+				closeButton: false,
+				closeOnClick: false,
+				offset: 16,
+				maxWidth: '240px'
+			});
+			let hoveredId: string | number | null = null;
+
+			function setHovered(id: string | number | null) {
+				if (id === hoveredId) return;
+				if (hoveredId !== null) map.setFeatureState({ source: 'frontiere', id: hoveredId }, { hover: false });
+				if (id !== null) map.setFeatureState({ source: 'frontiere', id }, { hover: true });
+				hoveredId = id;
+			}
+
+			map.on('mousemove', (e) => {
+				const [feature] = map.queryRenderedFeatures(e.point, { layers: INTERACTIVE_LAYERS });
+				map.getCanvas().style.cursor = feature ? 'pointer' : '';
+				if (!feature || feature.id === undefined) {
+					setHovered(null);
+					hoverLabel.remove();
+					return;
+				}
+				if (feature.id !== hoveredId) hoverLabel.setDOMContent(hoverLabelContent(feature.properties ?? {}));
+				setHovered(feature.id);
+				hoverLabel.setLngLat(e.lngLat);
+				if (!hoverLabel.isOpen() && window.matchMedia('(hover: hover)').matches) hoverLabel.addTo(map);
 			});
 
-			map.on('mouseleave', 'frontiere-fill', function () {
-				map.getCanvas().style.cursor = ''; 
+			map.getCanvas().addEventListener('mouseleave', () => {
+				setHovered(null);
+				hoverLabel.remove();
 			});
 
 			//TODO: I am taking the first feature because i can only display one tooltip at a time
 			//      check what the ordering logic is and change this accordingly
 			map.on('click', (e) => {
-				const features = map.queryRenderedFeatures(e.point, { layers: ['frontiere-fill'] });
+				const features = map.queryRenderedFeatures(e.point, { layers: INTERACTIVE_LAYERS });
 				if (!features.length) {
 					featureData.set(null);
 					return;

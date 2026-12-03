@@ -62,3 +62,40 @@ button:focus-visible {
     background-color: var(--primary);
     color: hsla(18, 12%, 29%, 1);
 }
+
+/* Hover label on the map (a Mapbox popup, so it lives outside the components) */
+.hover-label {
+    pointer-events: none;
+}
+
+.hover-label .mapboxgl-popup-tip {
+    display: none;
+}
+
+.hover-label .mapboxgl-popup-content {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background-color: var(--background-85);
+    color: var(--primary);
+    box-shadow: 0 6px 18px hsla(18, 30%, 10%, 0.35);
+    line-height: 14px;
+}
+
+.hover-label-name {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.hover-label-status,
+.hover-label-minerals {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 10px;
+    font-weight: 500;
+    margin-top: 2px;
+}
+
+.hover-label-status {
+    opacity: 0.75;
+}
